@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Misi Rahasia Urutan Angka</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: #1a202c; /* Warna latar belakang gelap untuk tema mata-mata */
+        }
+        .font-orbitron {
+            font-family: 'Orbitron', sans-serif;
+        }
+        .card {
+            touch-action: none; /* Mencegah scrolling pada perangkat sentuh saat drag */
+            cursor: grab;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+        .card.dragging {
+            cursor: grabbing;
+            opacity: 0.5;
+            transform: scale(1.05);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3), 0 4px 6px -2px rgba(0, 0, 0, 0.15);
+        }
+        .drop-zone {
+            transition: background-color 0.2s ease-in-out;
+        }
+        .drop-zone.drag-over {
+            background-color: #4a5568; /* Warna saat kartu di atasnya */
+        }
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+
+    <div id="app" class="w-full max-w-4xl mx-auto">
+
+        <!-- Layar Awal -->
+        <div id="start-screen" class="text-center p-8 bg-gray-800 rounded-xl shadow-2xl">
+            <h1 class="font-orbitron text-4xl md:text-5xl font-bold text-cyan-400 mb-4">MISI RAHASIA</h1>
+            <h2 class="font-orbitron text-2xl md:text-3xl text-white mb-6">URUTAN ANGKA</h2>
+            <p class="text-lg text-gray-300 max-w-2xl mx-auto mb-8">
+                Halo, Detektif Gerrad! Kamu hebat sekali tadi! Sekarang, Riki punya misi rahasia untukmu. Kamu akan melihat beberapa kartu sandi berisi angka 3 digit. Ada angka yang hilang atau salah tempat. Tugasmu adalah menemukan dan memperbaiki urutan angka-angka itu. Siap jadi detektif angka?
+            </p>
+            <button id="start-button" class="font-orbitron bg-cyan-500 hover:bg-cyan-400 text-gray-900 font-bold py-3 px-8 rounded-lg text-xl transition-transform transform hover:scale-105 shadow-lg">
+                Mulai Misi!
+            </button>
+        </div>
+
+        <!-- Layar Permainan -->
+        <div id="game-screen" class="hidden">
+            <div class="bg-gray-800 p-6 rounded-xl shadow-2xl">
+                <!-- Header Info Permainan -->
+                <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                    <h2 id="level-title" class="font-orbitron text-2xl text-cyan-400">Level 1: Pemanasan</h2>
+                    <div class="flex items-center gap-6 text-lg">
+                        <div class="flex items-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.196-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" /></svg>
+                            <span class="font-orbitron">SKOR: <span id="score">0</span></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                             <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            <span class="font-orbitron">WAKTU: <span id="timer">60</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Area Puzzle -->
+                <p id="mission-instruction" class="text-center text-lg text-gray-300 mb-6"></p>
+                <div id="puzzle-container" class="drop-zone bg-gray-900/50 p-4 min-h-[120px] rounded-lg flex flex-wrap justify-center items-center gap-4">
+                    <!-- Kartu Angka akan dimasukkan di sini oleh JavaScript -->
+                </div>
+
+                <!-- Tombol Aksi -->
+                <div class="mt-8 flex justify-center">
+                    <button id="check-button" class="font-orbitron bg-green-500 hover:bg-green-400 text-white font-bold py-3 px-8 rounded-lg text-xl transition-transform transform hover:scale-105 shadow-lg">
+                        Periksa Jawaban
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Layar Selesai -->
+        <div id="end-screen" class="hidden text-center p-8 bg-gray-800 rounded-xl shadow-2xl">
+            <h1 class="font-orbitron text-4xl font-bold text-cyan-400 mb-4">MISI SELESAI!</h1>
+            <p class="text-2xl mb-6">Kerja bagus, Detektif Gerrad!</p>
+            <p class="font-orbitron text-3xl mb-8">SKOR AKHIR: <span id="final-score" class="text-yellow-400">0</span></p>
+            <button id="restart-button" class="font-orbitron bg-cyan-500 hover:bg-cyan-400 text-gray-900 font-bold py-3 px-8 rounded-lg text-xl transition-transform transform hover:scale-105 shadow-lg">
+                Main Lagi
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Modal Feedback -->
+    <div id="feedback-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
+        <div class="bg-gray-800 rounded-xl shadow-2xl p-8 max-w-lg w-full text-center border-4" id="modal-content">
+            <h2 id="feedback-title" class="font-orbitron text-4xl font-bold mb-4"></h2>
+            <p id="feedback-text" class="text-lg mb-6"></p>
+            <div id="cfu-section" class="hidden text-left bg-gray-700 p-4 rounded-lg mb-6">
+                <h3 class="font-bold mb-2 text-cyan-300">Pertanyaan untuk Detektif:</h3>
+                <ul class="list-disc list-inside space-y-2 text-gray-300">
+                    <li>Bagaimana kamu menentukan angka mana yang hilang atau salah tempat di sini?</li>
+                    <li>Apa strategi yang kamu gunakan untuk mengurutkan angka-angka ini dengan cepat dan tepat?</li>
+                    <li>Bagian mana yang paling menantang dari misi ini untukmu?</li>
+                </ul>
+            </div>
+            <button id="next-level-button" class="font-orbitron bg-cyan-500 hover:bg-cyan-400 text-gray-900 font-bold py-3 px-8 rounded-lg text-xl transition-transform transform hover:scale-105 shadow-lg">
+                Lanjut ke Level Berikutnya
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const startButton = document.getElementById('start-button');
+        const restartButton = document.getElementById('restart-button');
+        const checkButton = document.getElementById('check-button');
+        
+        const levelTitle = document.getElementById('level-title');
+        const scoreDisplay = document.getElementById('score');
+        const timerDisplay = document.getElementById('timer');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const missionInstruction = document.getElementById('mission-instruction');
+        const puzzleContainer = document.getElementById('puzzle-container');
+        
+        const feedbackModal = document.getElementById('feedback-modal');
+        const modalContent = document.getElementById('modal-content');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackText = document.getElementById('feedback-text');
+        const cfuSection = document.getElementById('cfu-section');
+        const nextLevelButton = document.getElementById('next-level-button');
+
+        let currentLevel = 0;
+        let score = 0;
+        let timer = 60;
+        let timerInterval;
+
+        // --- Definisi Level Permainan ---
+        const gameLevels = [
+            {
+                title: "Level 1: Pemanasan",
+                instruction: "Susunlah kartu-kartu ini dalam urutan menaik (dari terkecil ke terbesar).",
+                cards: [234, 123, 456, 345],
+                correctOrder: [123, 234, 345, 456]
+            },
+            {
+                title: "Level 2: Jarak Dekat",
+                instruction: "Hati-hati, angkanya berdekatan! Urutkan dari yang terkecil.",
+                cards: [567, 558, 571, 562],
+                correctOrder: [558, 562, 567, 571]
+            },
+            {
+                title: "Level 3: Misi Terbalik",
+                instruction: "Kali ini, urutkan kartu dari yang TERBESAR ke terkecil.",
+                cards: [810, 950, 780, 890],
+                correctOrder: [950, 890, 810, 780]
+            },
+            {
+                title: "Level 4: Detektif Ahli",
+                instruction: "Salah satu kartu ini penyusup! Urutkan yang benar dan temukan mana yang tidak cocok dengan polanya.",
+                cards: [300, 600, 400, 350, 500],
+                correctOrder: [300, 400, 500, 600] // 350 is the intruder
+            },
+            {
+                title: "Level 5: Misi Final",
+                instruction: "Ini tantangan terakhir! Urutkan semua angka ini dari terkecil ke terbesar.",
+                cards: [987, 123, 456, 789, 321, 654],
+                correctOrder: [123, 321, 456, 654, 789, 987]
+            }
+        ];
+        
+        // --- Fungsi Utama Permainan ---
+        function startGame() {
+            currentLevel = 0;
+            score = 0;
+            scoreDisplay.textContent = score;
+            startScreen.classList.add('hidden');
+            endScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadLevel(currentLevel);
+        }
+
+        function loadLevel(levelIndex) {
+            if (levelIndex >= gameLevels.length) {
+                endGame();
+                return;
+            }
+
+            const level = gameLevels[levelIndex];
+            levelTitle.textContent = level.title;
+            missionInstruction.textContent = level.instruction;
+            puzzleContainer.innerHTML = '';
+
+            // Buat kartu angka
+            level.cards.forEach(num => {
+                const card = document.createElement('div');
+                card.textContent = num;
+                card.className = 'card bg-cyan-400 text-gray-900 font-bold text-3xl md:text-4xl w-28 h-28 flex items-center justify-center rounded-lg shadow-md';
+                card.draggable = true;
+                puzzleContainer.appendChild(card);
+            });
+            
+            resetTimer();
+            startTimer();
+            setupDragAndDrop();
+        }
+
+        function checkAnswer() {
+            clearInterval(timerInterval);
+            const userOrder = Array.from(puzzleContainer.children).map(card => parseInt(card.textContent));
+            const level = gameLevels[currentLevel];
+            let isCorrect = true;
+            
+            // Logika pengecekan khusus untuk level 4
+            if (currentLevel === 3) { // Level 4 (index 3)
+                const correctSet = new Set(level.correctOrder);
+                const userSet = new Set(userOrder.filter(num => correctSet.has(num)));
+                isCorrect = userSet.size === level.correctOrder.length && 
+                            JSON.stringify(userOrder.filter(num => correctSet.has(num))) === JSON.stringify(level.correctOrder);
+            } else {
+                 isCorrect = JSON.stringify(userOrder) === JSON.stringify(level.correctOrder);
+            }
+
+            if (isCorrect) {
+                const points = 100 + timer; // Bonus waktu
+                score += points;
+                scoreDisplay.textContent = score;
+                showFeedback(true);
+            } else {
+                showFeedback(false);
+            }
+        }
+
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            finalScoreDisplay.textContent = score;
+            clearInterval(timerInterval);
+        }
+        
+        // --- Fungsi Timer ---
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timer--;
+                timerDisplay.textContent = timer;
+                if (timer <= 0) {
+                    clearInterval(timerInterval);
+                    checkAnswer(); // Waktu habis, periksa jawaban
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timer = 60;
+            timerDisplay.textContent = timer;
+        }
+
+        // --- Fungsi Feedback Modal ---
+        function showFeedback(isCorrect) {
+            if (isCorrect) {
+                feedbackTitle.textContent = "BENAR!";
+                feedbackTitle.className = 'font-orbitron text-4xl font-bold mb-4 text-green-400';
+                modalContent.style.borderColor = '#48bb78';
+                feedbackText.textContent = `Kerja bagus, Detektif! Kamu mendapatkan ${100 + timer} poin!`;
+                cfuSection.classList.remove('hidden');
+                nextLevelButton.textContent = "Lanjut ke Level Berikutnya";
+                nextLevelButton.onclick = () => {
+                    currentLevel++;
+                    feedbackModal.classList.add('hidden');
+                    loadLevel(currentLevel);
+                };
+            } else {
+                feedbackTitle.textContent = "COBA LAGI!";
+                feedbackTitle.className = 'font-orbitron text-4xl font-bold mb-4 text-red-400';
+                modalContent.style.borderColor = '#f56565';
+                feedbackText.textContent = "Urutannya belum tepat. Perhatikan lagi petunjuk misinya, ya!";
+                cfuSection.classList.add('hidden');
+                nextLevelButton.textContent = "Kembali ke Misi";
+                nextLevelButton.onclick = () => {
+                    feedbackModal.classList.add('hidden');
+                    startTimer(); // Mulai lagi timer
+                };
+            }
+            feedbackModal.classList.remove('hidden');
+        }
+
+        // --- Fungsi Drag and Drop ---
+        function setupDragAndDrop() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                card.addEventListener('dragstart', () => {
+                    card.classList.add('dragging');
+                });
+
+                card.addEventListener('dragend', () => {
+                    card.classList.remove('dragging');
+                });
+            });
+
+            puzzleContainer.addEventListener('dragover', e => {
+                e.preventDefault();
+                puzzleContainer.classList.add('drag-over');
+                const afterElement = getDragAfterElement(puzzleContainer, e.clientX);
+                const draggable = document.querySelector('.dragging');
+                if (afterElement == null) {
+                    puzzleContainer.appendChild(draggable);
+                } else {
+                    puzzleContainer.insertBefore(draggable, afterElement);
+                }
+            });
+
+             puzzleContainer.addEventListener('dragleave', () => {
+                puzzleContainer.classList.remove('drag-over');
+            });
+            puzzleContainer.addEventListener('drop', () => {
+                puzzleContainer.classList.remove('drag-over');
+            });
+        }
+
+        function getDragAfterElement(container, x) {
+            const draggableElements = [...container.querySelectorAll('.card:not(.dragging)')];
+
+            return draggableElements.reduce((closest, child) => {
+                const box = child.getBoundingClientRect();
+                const offset = x - box.left - box.width / 2;
+                if (offset < 0 && offset > closest.offset) {
+                    return { offset: offset, element: child };
+                } else {
+                    return closest;
+                }
+            }, { offset: Number.NEGATIVE_INFINITY }).element;
+        }
+
+        // --- Event Listeners ---
+        startButton.addEventListener('click', startGame);
+        restartButton.addEventListener('click', startGame);
+        checkButton.addEventListener('click', checkAnswer);
+    </script>
+</body>
+</html>
